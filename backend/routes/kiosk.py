@@ -374,9 +374,13 @@ async def create_kiosk_booking(req: KioskBookingRequest):
     reference = gen_reference()
     price_cents = int(req.price * 100)
 
-    # Optional reception code => email the Stripe payment link instead of using the terminal.
+    # A reception code is valid only when it starts with REC.
+    # Valid code => email the Stripe payment link. Anything else => terminal + QR as usual.
     reception_code = (req.receptionCode or "").strip()
-    payment_mode = "email_link" if reception_code else "terminal"
+    is_reception = reception_code.upper().startswith("REC")
+    if not is_reception:
+        reception_code = ""
+    payment_mode = "email_link" if is_reception else "terminal"
     email_clean = (req.clientEmail or "").strip()
 
     # Create Stripe Checkout Session
